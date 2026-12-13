@@ -4,7 +4,7 @@ Patterns cover how a module behaves. This folder covers what has to be true of t
 
 ## Drop-in
 
-`app-guard.js`: load first in `<head>`, call `AppGuard.ready()` once the first screen is on. Gives the app a boot guard (auto-retry once with cache bypass, then a Reload panel), a runtime error screen for uncaught errors and rejected promises, an offline banner, and `AppGuard.fail('load' | 'network' | 'session' | 'error', detail)` for the app's own failures. Retheme through the `--ag-*` CSS variables; copy the file into the project's own js folder.
+`app-guard.js`: load first in `<head>`, call `AppGuard.ready()` once the first screen is on. Gives the app a boot guard (auto-retry once with cache bypass, then a Reload panel), a runtime error screen for uncaught errors and rejected promises from the app's own scripts (errors from Safari's own page scripts, browser extensions, other sites' scripts and failed images are ignored, since 13 Dec 2026), an offline banner, and `AppGuard.fail('load' | 'network' | 'session' | 'error', detail)` for the app's own failures. Retheme through the `--ag-*` CSS variables; copy the file into the project's own js folder.
 
 ```html
 <script>window.APPGUARD_TEXT = { name: "Fineline Stock", home: "/", contact: "Byron", mount: "#main", onSignIn: () => showSignIn() };</script>

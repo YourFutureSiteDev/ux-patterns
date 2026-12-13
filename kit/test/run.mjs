@@ -8,6 +8,15 @@ await p.route("**/app.js*", r => r.abort()); await p.goto(base); await p.waitFor
 out.push(["boot: retried once", p.url().includes("?r=")], ["boot: panel shown", !!(await p.$(".ag-panel h1"))]);
 await p.unroute("**/app.js*"); await p.goto(base); await p.waitForTimeout(500);
 out.push(["healthy: no panel", !(await p.$(".ag-panel"))]);
+// errors that are not the app: Safari's own page scripts (its ... menu), extensions, cross-origin "Script error."
+await p.evaluate(() => window.dispatchEvent(new ErrorEvent("error", { message: "TypeError: undefined is not an object", filename: "webkit-masked-url://hidden/" }))); await p.waitForTimeout(200);
+out.push(["safari's own script error: no panel", !(await p.$(".ag-panel"))]);
+await p.evaluate(() => window.dispatchEvent(new ErrorEvent("error", { message: "Script error." }))); await p.waitForTimeout(200);
+out.push(["cross-origin Script error.: no panel", !(await p.$(".ag-panel"))]);
+await p.evaluate(() => window.dispatchEvent(new ErrorEvent("error", { message: "x is null", filename: "chrome-extension://abc/content.js" }))); await p.waitForTimeout(200);
+out.push(["extension error: no panel", !(await p.$(".ag-panel"))]);
+await p.evaluate(() => { const e = new Error("menu"); e.stack = "f@webkit-masked-url://hidden/:1:2"; Promise.reject(e); }); await p.waitForTimeout(300);
+out.push(["safari's own rejection: no panel", !(await p.$(".ag-panel"))]);
 await p.click("#boom"); await p.waitForTimeout(300);
 out.push(["runtime error: inline panel", (await p.$eval(".ag-panel.ag-inline h1", e => e.textContent)) === "Something went wrong"], ["runtime error: rail area kept (inline mount)", !!(await p.$("#main .ag-panel"))]);
 await p.screenshot({ path: path.join(root, "kit/test/error-panel.png") });

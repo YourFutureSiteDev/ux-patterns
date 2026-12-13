@@ -68,8 +68,23 @@
     var src = t.src || "";
     return !src || src.indexOf(location.origin + "/") !== 0;
   }
+  /* only the app's own code counts. Safari runs its own scripts in the page when its menu opens (Reader, Translate,
+     Share) and browser extensions do the same; their errors arrive with a hidden or other address, "Script error." or
+     no file at all. Without this, tapping Safari's ... on an iPhone showed the error screen (Summer Strong, 13 Dec 2026). */
+  function foreign(e) {
+    if (e && e.target && e.target !== window && e.target.tagName) return false; // a file that failed to load: ignorable() decides
+    var f = (e && e.filename) || "", r = e && e.reason, er = e && e.error;
+    var m = String(e && (e.message || (r && (r.message || r))) || "");
+    var st = String((r && r.stack) || (er && er.stack) || "");
+    if (/^Script error\.?$/i.test(m)) return true;
+    if (/webkit-masked-url|-extension:\/\/|user-script:|safari-web-extension/i.test(f + " " + st)) return true;
+    if (f && f.indexOf(location.origin + "/") !== 0) return true;
+    if (e && e.type === "error" && !f && !st) return true;
+    return false;
+  }
   function onRuntimeFail(e) {
     if (ignorable(e)) return;
+    if (foreign(e)) { try { console.warn("[app-guard] not the app, ignored:", e.message || (e.reason && e.reason.message) || e.reason, e.filename || ""); } catch (x) {} return; }
     if (!READY) return onBootFail();
     var msg = e && (e.reason && e.reason.message || e.message || e.reason) || "";
     if (/Failed to fetch|NetworkError|Load failed/i.test(String(msg))) return panel("network", "", mountEl());
